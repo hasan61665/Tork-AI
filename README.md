@@ -41,3 +41,6 @@ Tek başlı nedensel dikkat, 96 karakter bağlam, rastgele başlangıç, tüm a�
 
 ## 0.8
 Native launcher icon, supervised dialogue continuation loss, held-out dialogue split, neural ranking of matching learned examples and optional explicitly marked free generation in chat. Free generation is experimental; this model does not achieve general-purpose LLM performance. No hosted API or external model required.
+
+## 0.9: Büyük özgün dil modeli
+`training/large/train.py` rastgele ağırlıklı çok katmanlı Transformer eğitimi, GPU/CPU, JSONL soru-cevap, checkpoint, doğrulama ve ONNX karşılaştırma testi sağlar. `python training/large/train.py --data training/corpus.txt --steps 2000 --export` veya Train original Tork model GitHub Actions iş akışı. Çıkan `tork-text.onnx` Android yan menüden içe aktarılır. Model [1,256] int64 UTF-8 byte token girişi ve [1,259] logits çıkışı kullanır. İçe aktarmadan büyük model çalışmaz. Varsayılan küçük model ve yerel öğrenme korunur. Büyük model ağırlıkları bu APK'da hazır bulunmaz ve telefonda eğitilmez. Son model kodunu kaydet özelliği kod bloklarını dosyaya çıkarır; bunlar güvenli kaynak önizleme olarak açılır, çalıştırılmaz. Model performansı veri ve işlem gücüne bağlıdır.

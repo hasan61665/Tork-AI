@@ -1,0 +1,37 @@
+name: Train original Tork model
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'training/large/**'
+      - '.github/workflows/train-model.yml'
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: CPU training steps (experimental)
+        default: '200'
+        required: true
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0 onnxruntime==1.20.1 numpy
+      - name: Train and validate export
+        env:
+          STEPS: ${{ inputs.steps || '200' }}
+        run: |
+          case "$STEPS" in ''|*[!0-9]*) exit 1;; esac
+          test "$STEPS" -ge 1 && test "$STEPS" -le 2000
+          python training/large/train.py --data training/corpus.txt --out trained --steps "$STEPS" --d 128 --layers 4 --heads 4 --batch 4 --device cpu --export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tork-original-ONNX
+          path: trained/tork-text.onnx
