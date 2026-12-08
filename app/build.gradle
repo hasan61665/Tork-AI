@@ -2,9 +2,9 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.gametork.torkai'
     compileSdk 35
-    defaultConfig { applicationId 'com.gametork.torkai'; minSdk 24; targetSdk 34; versionCode 10; versionName '1.0.0' }
+    defaultConfig { applicationId 'com.gametork.torkai'; minSdk 24; targetSdk 34; versionCode 20; versionName '2.0.0' }
     packaging { jniLibs { pickFirsts += ['**/libc++_shared.so'] } }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
 }
 dependencies {
     implementation 'androidx.work:work-runtime:2.9.1'
