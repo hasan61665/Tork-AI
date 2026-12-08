@@ -35,3 +35,6 @@ java -cp /tmp/tork-classes Train training/corpus.txt app/src/main/assets/model.b
 
 ## Test durumu
 Özgün model eğitimi ve kayıt/yükleme testi yerelde çalıştı (13.879 parametre). Android SDK ve bağımlılıklar bu ortamda bulunmadığı için tam Android derlemesi, ağ ve cihaz testleri gerçekleştirilmedi. GitHub'a henüz gönderilmedi.
+
+## 0.7: Özgün dikkat modeli
+Tek başlı nedensel dikkat, 96 karakter bağlam, rastgele başlangıç, tüm ağırlıklar SGD ile eğitilir. GitHub başlangıç eğitimi ve kaydet/yükle testi yapar. Android doğrulama kaybı iyileşirse yeni ağırlıkları saklar; bu sohbet doğruluğunun ölçümü değildir. Normal sohbet henüz generatif değildir; deneysel üretim Sinir ağı deneyi bölümünde. Öğrenilen örnekler yalnızca tam eşleşmede kullanılır. Üretilen dosyalar menüsü HTML şablonu, hedef oyunu, SVG ve OBJ küp oluşturur ve dışa aktarır. Bunlar yerel şablonlardır; genel kod, görsel, 3D ve oyun yapay zekâları henüz yoktur. Öğrenme WorkManager ile Android koşullarına tabidir.

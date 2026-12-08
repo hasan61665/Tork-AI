@@ -40,6 +40,8 @@ jobs:
           java -cp /tmp/tork-classes Train training/corpus.txt app/src/main/assets/model.bin
           javac -encoding UTF-8 -d /tmp/tork-classes app/src/main/java/com/gametork/torkai/ChatRouter.java training/ChatRouterTest.java
           java -cp /tmp/tork-classes com.gametork.torkai.ChatRouterTest
+          javac -encoding UTF-8 -d /tmp/tork-classes app/src/main/java/com/gametork/torkai/AttentionModel.java training/AttentionTrain.java
+          java -cp /tmp/tork-classes AttentionTrain training/corpus.txt app/src/main/assets/attention-v1.bin
       - run: gradle --no-daemon :app:assembleDebug
       - run: cp app/build/outputs/apk/debug/app-debug.apk Tork-AI.apk
       - uses: actions/upload-artifact@v4

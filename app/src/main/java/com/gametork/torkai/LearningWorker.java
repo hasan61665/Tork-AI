@@ -18,17 +18,17 @@ public final class LearningWorker extends Worker {
     static void toggle(Context c,boolean on){prefs(c).edit().putBoolean("auto",on).apply();if(on){schedule(c);resume(c);}else {WorkManager.getInstance(c).cancelUniqueWork(PERIODIC);WorkManager.getInstance(c).cancelUniqueWork(RESUME);}}
     @NonNull @Override public Result doWork(){synchronized(LOCK){Context c=getApplicationContext();SharedPreferences p=prefs(c);boolean manual=getInputData().getBoolean("manual",false);if(isStopped()||(!manual&&!p.getBoolean("auto",true)))return Result.success();try(LearningStore db=new LearningStore(c)){
         db.seedDialogue();
-        if(!manual&&db.pending()<0&&System.currentTimeMillis()-p.getLong("last_completed_v6",0)<900000L)return Result.success();
+        if(!manual&&db.pending()<0&&System.currentTimeMillis()-p.getLong("last_completed_v7",0)<900000L)return Result.success();
         long id=db.pending();if(id>=0){display(c,"Araştırılıyor: "+db.topic(id));learn(db,db.topic(id),id,"tr");}
         if(!manual&&!isStopped()&&p.getBoolean("auto",true)){
             int i=p.getInt("curriculum_v6",0);String topic=Curriculum.topic(i);display(c,"Araştırılıyor: "+topic);boolean ok; if(i<Curriculum.DIALOGUE_TOPICS && !p.getBoolean("dialogue_import_v6",false)){display(c,"Türkçe sohbet örnekleri öğreniliyor");try{int n=DialogueResearch.fetch(db);p.edit().putBoolean("dialogue_import_v6",n>0).putInt("dialogue_samples",n).apply();ok=n>0;}catch(Exception e){p.edit().putString("dialogue_error",String.valueOf(e.getMessage())).apply();ok=learn(db,topic,-1,Curriculum.language(i));}}else ok=learn(db,topic,-1,Curriculum.language(i));
             if(isStopped())return Result.retry();
             p.edit().putString("last",topic+(ok?" • kaynak kaydedildi":" • kaynak alınamadı")).apply();
-            if(!isStopped()&&(i<Curriculum.DIALOGUE_TOPICS||(i+1)%4==0)){display(c,"Deneysel sinir ağı eğitiliyor");p.edit().putString("training",ModelTraining.train(c,db.corpus())).apply();}
+            if(!isStopped()&&(i<Curriculum.DIALOGUE_TOPICS||(i+1)%4==0)){display(c,"Dikkat tabanlı dil modeli eğitiliyor");p.edit().putString("training",TransformerTraining.train(c,db.corpus(),this::isStopped)).apply();}
             if(isStopped())return Result.retry();
-            p.edit().putInt("curriculum_v6",i==Integer.MAX_VALUE?0:i+1).putLong("last_completed_v6",System.currentTimeMillis()).commit();
+            p.edit().putInt("curriculum_v6",i==Integer.MAX_VALUE?0:i+1).putLong("last_completed_v7",System.currentTimeMillis()).commit();
         }
-        if(manual&&db.pending()>=0&&!isStopped())return Result.retry();return Result.success();
+        if(manual&&!isStopped()){display(c,"Yeni bilgilerle dil modeli eğitiliyor");p.edit().putString("training",TransformerTraining.train(c,db.corpus(),this::isStopped)).apply();}if(manual&&db.pending()>=0&&!isStopped())return Result.retry();return Result.success();
     }catch(Exception e){p.edit().putString("last","Görev hatası: "+e.getClass().getSimpleName()+" "+String.valueOf(e.getMessage())).apply();return Result.retry();}finally{p.edit().remove("active_at").remove("active_detail").apply(); /* WorkManager removes its foreground notification when work ends. */ }}}
     private boolean learn(LearningStore db,String topic,long id,String lang){
         if(isStopped())return false;if(ChatRouter.normal(topic).contains("doğal sohbet")){try{int n=DialogueResearch.fetch(db);if(n>0){db.finish(id,true,n+" açık lisanslı sohbet örneği");return true;}}catch(Exception ignored){}}db.videoTopic(topic);int count=0;StringBuilder notes=new StringBuilder();
