@@ -9,6 +9,12 @@ final class Curriculum {
     static final String[][] PAIRS={
         {"merhaba","Merhaba. Bugün ne hakkında konuşmak istersin?"},
         {"selam","Selam. Nasıl gidiyor?"},
+        {"naber","Senden naber? Günün nasıl geçiyor?"},
+        {"ne haber","Buradayım, seninle sohbet edebiliriz. Senden ne haber?"},
+        {"nee","Hangi kısmı anlaşılmadı? Daha açık anlatayım."},
+        {"napıyon","Seninle sohbet ediyorum. Sen ne yapıyorsun?"},
+        {"muhabbet edelim","Olur. Bugün neler yaptın?"},
+        {"canım sıkkın","Ne oldu? İstersen anlat."},
         {"günaydın","Günaydın. Bugün için bir planın var mı?"},
         {"iyi akşamlar","İyi akşamlar. Günün nasıl geçti?"},
         {"nasılsın","Çalışıyorum. Sen nasılsın?"},
