@@ -1,0 +1,4 @@
+package com.gametork.torkai;
+public class DialoguePairsTest {
+ public static void main(String[] args){String data="soru: naber\ncevap: Senden naber?\nsoru: oyun nasıl yapılır\ncevap: Planla ve test et.\n";java.util.List<String[]> p=DialoguePairs.parse(data);if(p.size()!=2||DialoguePairs.candidates("naber",p).size()!=1||!DialoguePairs.candidates("Umut Sarıkaya",p).isEmpty())throw new AssertionError("Dialogue routing");AttentionModel m=new AttentionModel(2);double x=m.trainDialogue(p,10,3,.003f,()->false);if(!Double.isFinite(x)||!Double.isFinite(m.completionLoss("soru: naber\ncevap: ","Senden naber?")))throw new AssertionError("Training failure");System.out.println("Dialogue training/routing smoke test passed");}
+}

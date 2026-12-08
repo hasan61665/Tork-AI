@@ -38,3 +38,6 @@ java -cp /tmp/tork-classes Train training/corpus.txt app/src/main/assets/model.b
 
 ## 0.7: Özgün dikkat modeli
 Tek başlı nedensel dikkat, 96 karakter bağlam, rastgele başlangıç, tüm ağırlıklar SGD ile eğitilir. GitHub başlangıç eğitimi ve kaydet/yükle testi yapar. Android doğrulama kaybı iyileşirse yeni ağırlıkları saklar; bu sohbet doğruluğunun ölçümü değildir. Normal sohbet henüz generatif değildir; deneysel üretim Sinir ağı deneyi bölümünde. Öğrenilen örnekler yalnızca tam eşleşmede kullanılır. Üretilen dosyalar menüsü HTML şablonu, hedef oyunu, SVG ve OBJ küp oluşturur ve dışa aktarır. Bunlar yerel şablonlardır; genel kod, görsel, 3D ve oyun yapay zekâları henüz yoktur. Öğrenme WorkManager ile Android koşullarına tabidir.
+
+## 0.8
+Native launcher icon, supervised dialogue continuation loss, held-out dialogue split, neural ranking of matching learned examples and optional explicitly marked free generation in chat. Free generation is experimental; this model does not achieve general-purpose LLM performance. No hosted API or external model required.
