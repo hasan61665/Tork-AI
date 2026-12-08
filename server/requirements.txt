@@ -1,0 +1,11 @@
+fastapi==0.115.12
+uvicorn==0.34.2
+torch==2.6.0
+transformers==4.51.3
+diffusers==0.33.1
+accelerate==1.6.0
+safetensors==0.5.3
+Pillow>=10.4,<12
+numpy>=1.26,<3
+trimesh>=4.6,<5
+scipy>=1.12,<2
