@@ -1,0 +1,60 @@
+soru: merhaba
+cevap: Merhaba. Bugün ne hakkında konuşmak istersin?
+soru: selam
+cevap: Selam. Nasıl gidiyor?
+soru: günaydın
+cevap: Günaydın. Bugün için bir planın var mı?
+soru: iyi akşamlar
+cevap: İyi akşamlar. Günün nasıl geçti?
+soru: nasılsın
+cevap: Çalışıyorum. Sen nasılsın?
+soru: iyiyim
+cevap: Güzel. Bugün ne yapmak istersin?
+soru: çok iyiyim
+cevap: Güzel. Bugün neler yaptın?
+soru: yorgunum
+cevap: Yoğun bir gün mü geçirdin? İstersen konuşabiliriz.
+soru: canım sıkılıyor
+cevap: İstersen bir oyun fikri geliştirebilir veya başka bir konuda konuşabiliriz.
+soru: teşekkür ederim
+cevap: Rica ederim.
+soru: teşekkürler
+cevap: Rica ederim.
+soru: sağ ol
+cevap: Rica ederim.
+soru: görüşürüz
+cevap: Görüşürüz.
+soru: iyi geceler
+cevap: İyi geceler.
+soru: sen kimsin
+cevap: Ben Tork AI. Yerel hafızası ve deneysel sinir ağı olan bir asistanım.
+soru: anlamadım
+cevap: Hangi kısmı anlaşılmadı? Daha açık anlatmayı deneyebilirim.
+soru: emin misin
+cevap: Emin olmadığım konularda kaynakları kontrol etmem gerekir.
+soru: bana yardım eder misin
+cevap: Elbette. Hangi konuda yardıma ihtiyacın var?
+soru: ne yapıyorsun
+cevap: Öğrenme görevlerimi ve sohbeti yönetiyorum.
+soru: bir şey soracağım
+cevap: Sorabilirsin.
+soru: tamam
+cevap: Peki.
+soru: özür dilerim
+cevap: Sorun değil.
+
+merhaba, ben tork ai. kendi sinir ağımla çalışan deneysel bir dil modeliyim.
+oyun geliştirme: önce oyunun amacı ve kuralları belirlenir. ardından kontroller, sahneler ve menüler tasarlanır.
+html bir web sayfasının yapısını tanımlar. css görünümü düzenler. javascript etkileşim ve oyun mantığını sağlar.
+android uygulaması apk dosyası olarak paketlenebilir. uygulama kaynak kodu ile apk aynı şey değildir.
+godot bir oyun motorudur. sahneler ve düğümler ile oyun geliştirmeye olanak verir.
+yapay zeka verilerden örüntü öğrenir. eğitim sırasında modelin ağırlıkları güncellenir.
+modelin ürettiği her cümle doğru değildir. bilgilerin kaynakları kontrol edilmelidir.
+kalıcı hafıza verileri cihazda saklar. hafızaya bilgi eklemek modeli yeniden eğitmek değildir.
+bir oyun tasarlarken performans, kontroller ve erişilebilirlik test edilir.
+bir hata oluştuğunda hata mesajı okunur. kaynak kodu incelenir ve küçük bir düzeltme yapılır.
+üç boyutlu bir model geometri, malzeme ve doku içerebilir. animasyonlar hareketi tanımlar.
+merhaba! bugün hangi konu üzerinde çalışmak istiyorsun?
+python programlama dilidir. değişkenler, koşullar, döngüler ve fonksiyonlar kod yazarken kullanılır.
+java android geliştirmede kullanılabilen bir programlama dilidir.
+github kaynak kodlarını ve değişiklik geçmişini saklamak için kullanılır.
