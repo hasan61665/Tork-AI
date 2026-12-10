@@ -1,7 +1,8 @@
 package com.gametork.developerai;
 
 import android.app.*;
-import android.os.*;
+import android.os.Bundle;
+import java.lang.Process;
 import android.content.*;
 import android.database.Cursor;
 import android.graphics.Color;
