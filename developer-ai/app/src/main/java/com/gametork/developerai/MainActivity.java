@@ -2,6 +2,8 @@ package com.gametork.developerai;
 
 import android.app.*;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import java.lang.Process;
 import android.content.*;
 import android.database.Cursor;
@@ -39,9 +41,11 @@ public class MainActivity extends Activity {
     JSONArray history=new JSONArray(), archive=new JSONArray();
     String attached="", attachedName="", pendingExport="";
     File model;
+    final Handler downloadHandler=new Handler(Looper.getMainLooper());
+    final Runnable downloadPoll=new Runnable(){public void run(){refreshDownload();downloadHandler.postDelayed(this,1500);}};
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        model=new File(getFilesDir(),"coder.gguf");
+        model=resolveModel();
         try { history=new JSONArray(getPreferences(0).getString("chat","[]")); archive=new JSONArray(getPreferences(0).getString("archive","[]")); }catch(Exception ignored){}
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -62,6 +66,68 @@ public class MainActivity extends Activity {
         send=button("↑",v->submit());send.setTextColor(Color.WHITE);send.setBackground(round(INK,24));composer.addView(send,new LinearLayout.LayoutParams(dp(44),dp(44)));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(dp(12),dp(5),dp(12),dp(9));root.addView(composer,cp);
         render();
+    }
+    File resolveModel(){
+        File ext=getExternalFilesDir(null);
+        File downloaded=ext==null?null:new File(ext,"coder.gguf");
+        return downloaded!=null&&downloaded.isFile()?downloaded:new File(getFilesDir(),"coder.gguf");
+    }
+    @Override protected void onStart(){super.onStart();downloadHandler.removeCallbacks(downloadPoll);downloadPoll.run();}
+    @Override protected void onStop(){downloadHandler.removeCallbacks(downloadPoll);super.onStop();}
+    SharedPreferences downloadPrefs(){return getSharedPreferences("model_download",MODE_PRIVATE);}
+    DownloadManager downloads(){return (DownloadManager)getSystemService(DOWNLOAD_SERVICE);}
+    long downloadId(){return downloadPrefs().getLong("id",-1);}
+    void clearDownload(long id){
+        downloadPrefs().edit().remove("id").remove("name").commit();
+        try{downloads().remove(id);}catch(Exception ignored){}
+        modelBusy=false;
+    }
+    void cancelDownload(){
+        long id=downloadId();
+        if(id<0){toast("Devam eden indirme yok.");return;}
+        new AlertDialog.Builder(this).setMessage("Model indirmesi iptal edilsin mi?")
+            .setPositiveButton("İptal et",(d,w)->{clearDownload(id);notice(model.exists()?"Yerel model hazır":"İndirme iptal edildi");})
+            .setNegativeButton("Devam et",null).show();
+    }
+    void refreshDownload(){
+        long id=downloadId();
+        if(id<0)return;
+        modelBusy=true;
+        try(Cursor cur=downloads().query(new DownloadManager.Query().setFilterById(id))){
+            if(cur==null||!cur.moveToFirst()){
+                clearDownload(id);model=resolveModel();notice(model.exists()?"Yerel model hazır":"İndirme bulunamadı. Tekrar deneyin.");return;
+            }
+            int state=cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            long done=cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total=cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            if(state==DownloadManager.STATUS_SUCCESSFUL){
+                File ext=getExternalFilesDir(null);
+                if(ext==null)throw new IOException("Model depolama alanı açılamadı");
+                String name=downloadPrefs().getString("name","");
+                if(!name.matches("coder-download-[0-9]+\\.gguf"))throw new IOException("Geçersiz indirme dosyası");
+                File tmp=new File(ext,name), target=new File(ext,"coder.gguf");
+                // Renaming within the same directory avoids copying the 1 GB model.
+                // Recover if the previous process stopped immediately after renaming.
+                File candidate=tmp.isFile()?tmp:target;
+                if(!candidate.isFile()||candidate.length()<4||(total>0&&candidate.length()!=total))throw new IOException("Model dosyası eksik");
+                try(InputStream in=new FileInputStream(candidate)){
+                    if(in.read()!='G'||in.read()!='G'||in.read()!='U'||in.read()!='F')throw new IOException("İndirilen dosya GGUF değil");
+                }
+                if(candidate.equals(tmp)&&!tmp.renameTo(target))throw new IOException("Model kaydedilemedi");
+                model=target;
+                clearDownload(id);
+                notice("Yerel model hazır");toast("Model indirildi. Çevrimdışı kullanabilirsiniz.");
+            }else if(state==DownloadManager.STATUS_FAILED){
+                int reason=cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                clearDownload(id);notice("İndirme başarısız ("+reason+")");toast("Model indirilemedi. Tekrar deneyin.");
+            }else{
+                String progress=total>0?Math.min(100,done*100/total)+"%":(done/1048576)+" MB";
+                String prefix=state==DownloadManager.STATUS_PAUSED?"Bağlantı bekleniyor: ":state==DownloadManager.STATUS_PENDING?"İndirme sırada: ":"Model indiriliyor: ";
+                notice(prefix+progress);
+            }
+        }catch(Exception e){
+            clearDownload(id);model=resolveModel();notice("Model indirme hatası");toast(e.getMessage());
+        }
     }
     int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout row(){LinearLayout a=new LinearLayout(this);a.setOrientation(0);return a;}
@@ -92,11 +158,11 @@ public class MainActivity extends Activity {
     TextView small(String s,View.OnClickListener cb){TextView t=txt(s,13,MUTED);t.setPadding(dp(10),dp(8),dp(10),dp(8));t.setOnClickListener(cb);return t;}
     void newChat(){if(busy){toast("Yanıt tamamlanana kadar bekleyin.");return;}if(history.length()>0){archive.put(history);while(archive.length()>20)archive.remove(0);}history=new JSONArray();attached="";attachedName="";attachmentLabel.setVisibility(View.GONE);save();render();}
     void menu(){
-        String[] choices={"Yeni sohbet","Sohbet geçmişi","Ücretsiz Qwen Coder indir (1,07 GB)","Telefondan GGUF model seç","Modeli sil","Kaynak dosya ekle","Hakkında"};
+        String[] choices={"Yeni sohbet","Sohbet geçmişi","Ücretsiz Qwen Coder indir (1,07 GB)","Telefondan GGUF model seç","Modeli sil","Kaynak dosya ekle","Hakkında","Model indirmesini iptal et"};
         new AlertDialog.Builder(this).setTitle("Tork Developer AI").setItems(choices,(d,n)->{
             switch(n){case 0:newChat();break;case 1:showHistory();break;case 2:confirmDownload();break;case 3:if(!busy&&!modelBusy)pick(IMPORT_MODEL,"*/*");else toast("İşlem devam ediyor.");break;
-            case 4:if(!busy&&!modelBusy)new AlertDialog.Builder(this).setMessage("İndirilen model silinsin mi?").setPositiveButton("Sil",(a,b)->{stopServer();model.delete();notice("Yerel model indir veya seç");}).setNegativeButton("Vazgeç",null).show();break;
-            case 5:pick(ATTACH,"*/*");break;case 6:new AlertDialog.Builder(this).setTitle("Tork Developer AI").setMessage("GameTork Studios\nYerel llama.cpp ve Qwen Coder.\nModel indirildikten sonra internet veya API anahtarı gerekmez.\nİlk sürüm: tam otomatik proje ajanı veya APK derleyicisi değildir.").setPositiveButton("Kapat",null).show();break;}
+            case 4:if(!busy&&!modelBusy)new AlertDialog.Builder(this).setMessage("İndirilen model silinsin mi?").setPositiveButton("Sil",(a,b)->{stopServer();File ext=getExternalFilesDir(null);if(ext!=null)new File(ext,"coder.gguf").delete();new File(getFilesDir(),"coder.gguf").delete();model=resolveModel();notice(model.exists()?"Model silinemedi":"Yerel model indir veya seç");}).setNegativeButton("Vazgeç",null).show();break;
+            case 5:pick(ATTACH,"*/*");break;case 6:new AlertDialog.Builder(this).setTitle("Tork Developer AI").setMessage("GameTork Studios\nYerel llama.cpp ve Qwen Coder.\nModel indirildikten sonra internet veya API anahtarı gerekmez.\nİlk sürüm: tam otomatik proje ajanı veya APK derleyicisi değildir.").setPositiveButton("Kapat",null).show();break;case 7:cancelDownload();break;}
         }).show();
     }
     void showHistory(){
@@ -106,14 +172,34 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Sohbet geçmişi").setItems(names,(d,i)->{JSONArray old=archive.optJSONArray(i);archive.remove(i);if(history.length()>0)archive.put(history);history=old;save();render();}).show();
     }
     void confirmDownload(){
-        if(busy||modelBusy){toast("İşlem devam ediyor.");return;}
-        new AlertDialog.Builder(this).setTitle("Yerel modeli indir").setMessage("Qwen2.5-Coder 1.5B, yaklaşık 1,07 GB. Wi-Fi önerilir. İndirme tamamlandığında çevrimdışı çalışır.").setPositiveButton("İndir",(d,w)->download()).setNegativeButton("Vazgeç",null).show();
+        if(busy||modelBusy||downloadId()>=0){toast("İşlem devam ediyor.");return;}
+        if(model.exists()){toast("Model zaten hazır. Yeniden indirmek için önce modeli silin.");return;}
+        new AlertDialog.Builder(this).setTitle("Yerel modeli indir").setMessage("Qwen2.5-Coder 1.5B, yaklaşık 1,07 GB. Wi-Fi önerilir. Uygulamayı kapatsanız da indirme Android tarafından sürdürülür. İlerlemeyi bildirim çubuğunda görebilirsiniz.").setPositiveButton("İndir",(d,w)->download()).setNegativeButton("Vazgeç",null).show();
     }
-    void download(){modelBusy=true;io.execute(()->{File tmp=new File(getFilesDir(),"coder.part");HttpURLConnection c=null;try{
-        stopServer();c=(HttpURLConnection)new URL(MODEL_URL).openConnection();c.setConnectTimeout(30000);c.setReadTimeout(60000);
-        if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());long total=c.getContentLengthLong();
-        try(InputStream in=c.getInputStream()){copyModel(in,tmp,total);}installModel(tmp);notice("Yerel model hazır");toast("Model indirildi");
-    }catch(Exception e){tmp.delete();notice("Model indirilemedi");toast(e.getMessage());}finally{if(c!=null)c.disconnect();modelBusy=false;}});}
+    void download(){
+        if(busy||modelBusy||downloadId()>=0)return;
+        try{
+            File ext=getExternalFilesDir(null);
+            if(ext==null)throw new IOException("Depolama alanı kullanılamıyor");
+            if(ext.getUsableSpace()<1200000000L)throw new IOException("Model için en az 1,2 GB boş alan gerekiyor");
+            stopServer();
+            String name="coder-download-"+System.currentTimeMillis()+".gguf";
+            DownloadManager.Request request=new DownloadManager.Request(Uri.parse(MODEL_URL));
+            request.setTitle("Tork Developer AI — Qwen Coder");
+            request.setDescription("Çevrimdışı yapay zekâ modeli indiriliyor");
+            request.setMimeType("application/octet-stream");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            request.setDestinationInExternalFilesDir(this,null,name);
+            long id=downloads().enqueue(request);
+            if(!downloadPrefs().edit().putLong("id",id).putString("name",name).commit()){
+                downloads().remove(id);throw new IOException("İndirme kaydı oluşturulamadı");
+            }
+            modelBusy=true;
+            refreshDownload();
+        }catch(Exception e){modelBusy=false;notice("İndirme başlatılamadı");toast(e.getMessage());}
+    }
     void copyModel(InputStream in,File tmp,long total)throws IOException{
         if(in==null)throw new IOException("Dosya açılamadı");long n=0,last=0;byte[] b=new byte[65536];try(OutputStream out=new FileOutputStream(tmp)){int r;while((r=in.read(b))!=-1){out.write(b,0,r);n+=r;if(n-last>4*1024*1024){last=n;notice("Model yükleniyor: "+(total>0?(n*100/total)+"%":(n/1048576)+" MB"));}}}
         if(total>0&&n!=total)throw new IOException("Eksik model dosyası");
@@ -124,7 +210,7 @@ public class MainActivity extends Activity {
     }
     void pick(int code,String type){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType(type);i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,code);}
     @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;Uri u=data.getData();
-        if(req==IMPORT_MODEL){if(busy||modelBusy)return;modelBusy=true;io.execute(()->{File tmp=new File(getFilesDir(),"coder.part");try{stopServer();try(InputStream in=getContentResolver().openInputStream(u)){copyModel(in,tmp,-1);}installModel(tmp);notice("Yerel model hazır");}catch(Exception e){tmp.delete();notice("Model yüklenemedi");toast(e.getMessage());}finally{modelBusy=false;}});}
+        if(req==IMPORT_MODEL){if(busy||modelBusy)return;modelBusy=true;io.execute(()->{File tmp=new File(model.getParentFile(),"coder.part");try{stopServer();try(InputStream in=getContentResolver().openInputStream(u)){copyModel(in,tmp,-1);}installModel(tmp);notice("Yerel model hazır");}catch(Exception e){tmp.delete();notice("Model yüklenemedi");toast(e.getMessage());}finally{modelBusy=false;}});}
         else if(req==ATTACH){io.execute(()->{try(InputStream in=getContentResolver().openInputStream(u)){byte[] bytes=readLimited(in,24000);String s=new String(bytes,StandardCharsets.UTF_8);if(s.indexOf(0)>=0)throw new IOException("Yalnızca metin kaynak dosyası eklenebilir.");String name="kaynak";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)name=c.getString(col);}}final String f=name;runOnUiThread(()->{attached=s;attachedName=f;attachmentLabel.setText(f+"  ×");attachmentLabel.setVisibility(View.VISIBLE);});}catch(Exception e){toast(e.getMessage());}});}
         else if(req==EXPORT){final String html=pendingExport;io.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(u)){if(out==null)throw new IOException("Dosya açılamadı");out.write(html.getBytes(StandardCharsets.UTF_8));toast("HTML kaydedildi");}catch(Exception e){toast(e.getMessage());}});}
     }
@@ -169,5 +255,5 @@ public class MainActivity extends Activity {
     void preview(String html){WebView web=new WebView(this);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);s.setDomStorageEnabled(false);web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}});web.loadDataWithBaseURL(null,html,"text/html","UTF-8",null);
         Dialog dialog=new Dialog(this);LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.addView(small("Kapat",v->dialog.dismiss()));page.addView(web,new LinearLayout.LayoutParams(-1,0,1));dialog.setContentView(page);dialog.setOnDismissListener(d->{web.stopLoading();web.destroy();});dialog.show();dialog.getWindow().setLayout(-1,-1);}
     void export(String html){pendingExport=html;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("text/html");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"tork-oyun.html");startActivityForResult(i,EXPORT);}
-    @Override protected void onDestroy(){stopServer();if(active!=null)active.disconnect();worker.shutdownNow();io.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){downloadHandler.removeCallbacks(downloadPoll);stopServer();if(active!=null)active.disconnect();worker.shutdownNow();io.shutdownNow();super.onDestroy();}
 }
